@@ -7,25 +7,51 @@ import errno
 from .constants import ICE_THEME
 
 
-def _write_delta_gif(frames, gif_file_path, duration_seconds):
+def _shared_palette(frames, colors=255):
+    """Build one median-cut palette from the colours used across *all* frames.
+
+    Pillow's median cut weighs colours by how often they occur, so every
+    distinct colour is repeated in proportion to its pixel count, scaled down
+    to keep the swatch small. ``colors`` leaves one index free for Pillow to
+    use as transparency when it writes the delta frames.
+    """
+    counts = {}
+    for frame in frames:
+        for count, rgb in frame.getcolors(frame.width * frame.height):
+            counts[rgb] = counts.get(rgb, 0) + count
+
+    scale = 100_000 / sum(counts.values())
+    swatch = []
+    for rgb, count in counts.items():
+        swatch.extend([rgb] * max(1, round(count * scale)))
+
+    palette_image = Image.new("RGB", (len(swatch), 1))
+    palette_image.putdata(swatch)
+    return palette_image.quantize(
+        colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+    )
+
+
+def _write_delta_gif(frames, gif_file_path, duration_ms):
     """Write one shared-palette GIF and store only the pixels that changed.
 
-    ``duration_seconds`` is the time each move stays on screen. Pillow stores
-    that value in milliseconds, and the GIF delay field is capped at 655.35s.
+    ``duration_ms`` is the time in milliseconds that each move stays on
+    screen. The GIF delay field is capped at 655.35 seconds.
     """
     if not frames:
         raise ValueError("Cannot write a GIF with no frames.")
 
-    # One palette, no dither: unchanged squares keep the same color index.
-    palette_image = frames[0].quantize(
-        colors=255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
-    )
+    frames = [frame if frame.mode == "RGB" else frame.convert("RGB") for frame in frames]
+
+    # One palette for every frame, no dither: unchanged squares keep the same
+    # color index, and colours that only appear after the first frame (e.g.
+    # highlights) are still represented faithfully.
+    palette_image = _shared_palette(frames)
     indexed = [
         frame.quantize(palette=palette_image, dither=Image.Dither.NONE)
         for frame in frames
     ]
-    duration_ms = int(round(float(duration_seconds) * 1000))
-    duration_ms = min(655_350, max(0, duration_ms))
+    duration_ms = min(655_350, max(0, int(round(float(duration_ms)))))
 
     # Pillow compares these indexes, crops to that rectangle, and writes
     # unchanged pixels inside it as transparent.

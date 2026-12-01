@@ -1,4 +1,6 @@
-from chess_gif.gif_maker import GIFMaker
+from PIL import Image, ImageSequence
+
+from chess_gif.gif_maker import GIFMaker, _write_delta_gif
 from chess_gif.constants import *
 
 pgn_string = """
@@ -87,4 +89,30 @@ def test_clocks_test():
         assert True
     except:
         assert False
+
+
+def _frame_durations(gif_file_path):
+    with Image.open(gif_file_path) as gif:
+        return [frame.info["duration"] for frame in ImageSequence.Iterator(gif)]
+
+
+def test_delay_is_in_milliseconds(tmp_path):
+    gif_file_path = str(tmp_path / "delay.gif")
+    GIFMaker(delay=500).make_gif_from_pgn_string(pgn_string, gif_file_path)
+    assert set(_frame_durations(gif_file_path)) == {500}
+
+
+def test_palette_covers_colours_added_after_first_frame(tmp_path):
+    # A colour that never occurs in the first frame must survive quantization.
+    highlight = (205, 209, 106)  # lichess "light lastmove"
+    plain = Image.new("RGB", (64, 64), (222, 227, 230))
+    marked = plain.copy()
+    marked.paste(Image.new("RGB", (32, 32), highlight), (16, 16))
+    gif_file_path = str(tmp_path / "palette.gif")
+
+    _write_delta_gif([plain, marked], gif_file_path, duration_ms=1000)
+
+    with Image.open(gif_file_path) as gif:
+        frames = list(ImageSequence.Iterator(gif))
+    assert frames[1].convert("RGB").getpixel((20, 20)) == highlight
 
