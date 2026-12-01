@@ -1,6 +1,42 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "chess_gif"
+version = "1.2.0"
+description = "A package for creating GIFs of chess game from PGN files."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Mrunank Mistry", email = "mrunankmistry52@gmail.com" },
+]
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "python-chess",
+    "pyvips",
+    # Wheels with libvips bundled, so macOS users need no Homebrew vips.
+    "pyvips-binary; sys_platform == 'darwin'",
+    "Pillow>=9.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/fork52/chess_gif"
+"Bug Tracker" = "https://github.com/fork52/chess_gif/issues"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "flake8",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]

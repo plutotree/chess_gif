@@ -60,7 +60,7 @@ html_static_path = ['_static']
 # This is useful when some external dependencies are not met at build time and break
 # the building process. You may only specify the root package of the dependencies themselves 
 # and omit the sub-modules:
-autodoc_mock_imports = ["pyvips" , "pygifsicle"]
+autodoc_mock_imports = ["pyvips"]
 
 # for reading index as the main .rst file
 master_doc = 'index' 

@@ -33,17 +33,25 @@ You can install chess_gif from [PyPI][pypi-link].
 pip install chess_gif
 ```
 
-**chess_gif** requires [pyvips][pyvips] and [pygifsicle][pygifsicle] as its dependencies:
+**chess_gif** needs the [libvips][pyvips] shared library to render the piece SVGs:
 
-1. Windows users need to download the pyvip's binaries and add `vips-dev-x.y\bin` to their `PATH` variable for its installation. You can download the binaries by [clicking here][pyvips-bin]. Linux and macOS users need not worry about this and can simply skip this step. For further details, refer [pyvip's installation guide][pyvips-install].
+1. On macOS it is installed automatically: the `pyvips-binary` wheel ships libvips, so there is nothing to set up.
 
-2. While running the installation, on MacOS the setup will automatically install gifsicle using [Brew](https://brew.sh/).  
+2. Linux users need to install libvips through their package manager, e.g. `sudo apt-get install libvips`.
 
-   On Linux you will need to install gifsicle using apt-get as follows:
+3. Windows users need to download the vips binaries and add `vips-dev-x.y\bin` to their `PATH` variable. You can download the binaries by [clicking here][pyvips-bin]. For further details, refer to [pyvips' installation guide][pyvips-install].
 
-       sudo apt-get install gifsicle 
+### Development
 
-   On Windows you will need to download and install the [appropriate port of the library][gifsicle-port] for your OS. Add the path to `gifsicle.exe` file to your `PATH` variable.
+The project is managed with [uv][uv]. From a clone of the repository:
+
+```
+uv sync                                          # creates .venv with the pinned Python and all dependencies
+uv run pytest
+uv run python examples/pgn_to_gif.py game.pgn    # reads game.pgn, writes game.gif
+```
+
+If your uv is configured with a package-index mirror (e.g. `UV_INDEX_URL`), add `--frozen` so the committed `uv.lock` is used as-is instead of being re-resolved against the mirror: `uv sync --frozen`, `uv run --frozen pytest`.
 
 
 ## Documentation
@@ -94,13 +102,9 @@ width="55%" height="55%">
 
 1. [python-chess][python-chess] : python-chess is a pure Python chess library with move generation, move validation and support for common formats. chess_gif uses python-chess for parsing pgn files and also for creating a board represenation of the chess games.
 
-2. [Python Imaging Library][PIL] : Pillow is the friendly PIL fork by Alex Clark and Contributors. PIL is the Python Imaging Library by Fredrik Lundh and Contributors. 
+2. [Python Imaging Library][PIL] : Pillow is the friendly PIL fork by Alex Clark and Contributors. PIL is the Python Imaging Library by Fredrik Lundh and Contributors. chess_gif draws each frame with Pillow and also uses it to write the GIF, storing only the pixels that change between moves.
 
-3. [imageio][imageio] : Imageio is a Python library that provides an easy interface to read and write a wide range of image data, including animated images, video, volumetric data, and scientific formats. It is cross-platform, runs on Python 3.5+, and is easy to install. chess_gif is using imageio for creating the GIFs from frames generated using PIL.
-
-4. [pyvips][pyvips] : The module wraps the libvips image processing library. It needs the libvips shared library on your library search path, version 8.2 or later. The library has been utilized in chess_gif for svg rendering.
-
-5. [pygifsicle][pygifsicle]: Python package wrapping the gifsicle library for editing and optimizing gifs.
+3. [pyvips][pyvips] : The module wraps the libvips image processing library. It needs the libvips shared library on your library search path, version 8.2 or later. The library has been utilized in chess_gif for svg rendering.
 
 ## Credits
 * The piece themes used for the repository have been taken from the publicly available themes taken from [lichess.org's][lichess] amazing [repository-lila][lichess-repo].
@@ -120,7 +124,6 @@ The repository is licensed under [MIT License][license-url] .
 5. Create a new Pull Request
 
 <!-- Markdown link & img dfn's -->
-[imageio]:https://github.com/imageio/imageio
 [license-url]:https://github.com/fork52/chess_gif/blob/master/LICENSE
 [license-img]:https://img.shields.io/github/license/fork52/chess_gif
 [repo-url]:https://github.com/fork52/chess_gif
@@ -131,8 +134,7 @@ The repository is licensed under [MIT License][license-url] .
 [pyvips-install]:https://libvips.github.io/pyvips/README.html#non-conda-install
 [pyvips]:https://github.com/libvips/pyvips
 [pyvips-bin]:https://libvips.github.io/libvips/install.html
-[pygifsicle]:https://github.com/LucaCappelletti94/pygifsicle
-[gifsicle-port]:https://eternallybored.org/misc/gifsicle/
+[uv]:https://docs.astral.sh/uv/
 [pypi-link]:https://pypi.org/project/chess-gif/
 [codesize-img]:https://img.shields.io/github/repo-size/fork52/chess_gif?color=orange
 
