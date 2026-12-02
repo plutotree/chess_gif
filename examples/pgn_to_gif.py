@@ -5,16 +5,16 @@ Usage
 -----
     python examples/pgn_to_gif.py game.pgn            # -> game.gif, next to the PGN
     python examples/pgn_to_gif.py game.pgn out.gif    # explicit output path
+
+Every rendering option is passed where the GIFMaker instance is created below.
 """
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageSequence
 
+from chess_gif.constants import ICE_THEME
 from chess_gif.gif_maker import GIFMaker
-
-# Time each position stays on screen, in milliseconds.
-DELAY = 1000
 
 
 def main(argv):
@@ -29,7 +29,18 @@ def main(argv):
         print(f"PGN file not found: {pgn_path}")
         return 1
 
-    GIFMaker(delay=DELAY).make_gif_from_pgn_file(str(pgn_path), str(gif_path))
+    # 1. Create the maker: all rendering options are passed here.
+    maker = GIFMaker(
+        delay=1000,          # milliseconds each position stays on screen
+        side=70,             # pixels per square; the GIF is 8*side + 2*margins wide and high
+        h_margin=0,          # black margin left and right, in pixels
+        v_margin=0,          # black margin top and bottom, in pixels
+        colors=ICE_THEME,    # (white square, black square); also BROWN_YELLOW_THEME, YELLOW_BLUE_THEME
+        piece_theme="merida",  # any directory under chess_gif/data/piece/
+    )
+
+    # 2. Read the PGN and write the GIF.
+    maker.make_gif_from_pgn_file(str(pgn_path), str(gif_path))
 
     with Image.open(gif_path) as gif:
         frames = sum(1 for _ in ImageSequence.Iterator(gif))
