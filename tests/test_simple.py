@@ -1,5 +1,10 @@
+from importlib import resources
+
+import pytest
 from PIL import Image, ImageSequence
 
+import chess
+from chess_gif.create_frame import ChessImage, PIECE_FILES
 from chess_gif.gif_maker import GIFMaker, _write_delta_gif
 from chess_gif.constants import *
 
@@ -115,4 +120,26 @@ def test_palette_covers_colours_added_after_first_frame(tmp_path):
     with Image.open(gif_file_path) as gif:
         frames = list(ImageSequence.Iterator(gif))
     assert frames[1].convert("RGB").getpixel((20, 20)) == highlight
+
+
+def _piece_themes():
+    piece_root = resources.files("chess_gif") / "data" / "piece"
+    return sorted(d.name for d in piece_root.iterdir() if d.is_dir())
+
+
+def test_every_piece_theme_has_all_piece_files():
+    piece_root = resources.files("chess_gif") / "data" / "piece"
+    incomplete = {
+        theme: [f"{name}.svg" for name in PIECE_FILES
+                if not (piece_root / theme / f"{name}.svg").is_file()]
+        for theme in _piece_themes()
+    }
+    incomplete = {theme: missing for theme, missing in incomplete.items() if missing}
+    assert incomplete == {}, f"incomplete piece themes: {incomplete}"
+
+
+@pytest.mark.parametrize("theme", _piece_themes())
+def test_every_piece_theme_renders(theme):
+    board_img = ChessImage(colors=ICE_THEME, side=20, piece_theme=theme).create_board_image(chess.Board())
+    assert board_img.size == (160, 160)
 

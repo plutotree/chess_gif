@@ -6,6 +6,9 @@ import chess
 from chess import Board
 from importlib import resources
 
+#: One SVG per colour and piece type that every piece theme must provide
+PIECE_FILES = ("wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP")
+
 class ChessImage:
     """
     Creates Single Image frames for rendering the GIFs
@@ -56,11 +59,16 @@ class ChessImage:
 
         # Validating piece theme
         assert isinstance(piece_theme, str), "piece_theme should be a string."
-        valid_piece_themes = os.listdir(os.path.join(root_path, "data", "piece"))
+        piece_root = os.path.join(root_path, "data", "piece")
+        valid_piece_themes = os.listdir(piece_root)
 
         piece_theme_stmt = f"{piece_theme} is not a valid piece_theme. Choose one of the following piece themes:\n{valid_piece_themes} ."
         assert piece_theme in valid_piece_themes, piece_theme_stmt
         self.piece_theme = piece_theme
+
+        missing = [f"{name}.svg" for name in PIECE_FILES
+                   if not os.path.isfile(os.path.join(piece_root, piece_theme, name + ".svg"))]
+        assert not missing, f"piece_theme '{piece_theme}' is incomplete, missing: {', '.join(missing)}"
 
         # Load the pieces
         self.pieces = PieceImages.get_piece_image_dict(piece_theme, round(side))
